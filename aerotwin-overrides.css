@@ -132,3 +132,106 @@ html[data-theme="dark"] .risk,html[data-theme="dark"] .risk.moderate,html[data-t
 html[data-theme="dark"] .health-track,html[data-theme="dark"] .reliability-track{background:#292929!important}
 html[data-theme="dark"] .system-top,html[data-theme="dark"] .system-card small,html[data-theme="dark"] .user-profile,html[data-theme="dark"] .user-profile small{color:#d0d0d0!important}
 html[data-theme="dark"] .page-footer{color:#b0b0b0!important}
+
+/* Readable type and clear navigation at normal browser zoom. */
+body{zoom:1;font-size:16px;line-height:1.5}
+.page-wrap{padding-top:32px;padding-bottom:26px}
+.page-heading{gap:24px;margin-bottom:26px}
+.page-heading h1,.sim-heading h1{font-size:clamp(28px,2.2vw,34px);line-height:1.2}
+.page-heading p,.sim-heading p{font-size:15px;line-height:1.55}
+.eyebrow{font-size:11px;letter-spacing:1px}
+.nav-item{min-height:44px;font-size:14px;gap:12px}
+.workspace-name{font-size:14px}
+.workspace-name small{font-size:12px}
+.workspace-label,.nav-label{font-size:11px}
+.summary-card{padding:18px;min-height:132px}
+.summary-label{font-size:11px;letter-spacing:.45px}
+.summary-value{font-size:30px}
+.summary-unit{font-size:13px}
+.summary-foot,.foot-right,.status-text{font-size:12px}
+.status-pill{font-size:12px;padding:5px 8px}
+.panel-header{min-height:74px;height:auto;padding:16px 18px}
+.panel-header h2{font-size:17px}
+.panel-header p{font-size:13px;line-height:1.45}
+.segmented button{font-size:12px;padding:7px 10px}
+th{font-size:10px;padding-right:12px;padding-left:12px}
+td{font-size:13px;height:62px;padding-right:12px;padding-left:12px}
+.aircraft-cell small,.mono small,.last-flight{font-size:11px}
+.health-cell>b,.reliability-cell>b,.mono{font-size:12px}
+.risk{font-size:12px}
+.panel-footer{font-size:12px;height:42px}
+.alert-copy>b{font-size:13px}
+.alert-copy p,.alert-actions button,.alert-panel-foot,.buzzer-switch{font-size:12px}
+.empty-alerts b{font-size:14px}
+.empty-alerts p{font-size:12px;line-height:1.5}
+.health-bars-empty{font-size:13px;line-height:1.6}
+.empty-aircraft-row td{height:auto;white-space:normal;text-align:center;padding:36px 18px}
+.empty-aircraft{max-width:440px;margin:0 auto}
+.empty-aircraft b{display:block;color:#1d405b;font-size:17px;margin-bottom:6px}
+.empty-aircraft p{color:#687782;font-size:14px;line-height:1.55;margin:0 0 16px}
+.empty-aircraft .button{margin:0 auto}
+html[data-theme="dark"] .empty-aircraft b{color:#f1f1f1}
+html[data-theme="dark"] .empty-aircraft p{color:#bcbcbc}
+.fleet-chart h3{font-size:12px}
+.fleet-chart-row{font-size:13px;grid-template-columns:78px minmax(80px,1fr) 48px}
+.fleet-chart-row>span,.fleet-chart-row>b{font-size:12px}
+.button{min-height:42px;font-size:14px;padding-left:16px;padding-right:16px}
+.theme-toggle{min-height:40px;font-size:14px;padding:8px 12px}
+.filter-button{min-width:36px;min-height:36px}
+.chat-header strong{font-size:17px}
+.chat-welcome,.chat-message{font-size:14px;line-height:1.55}
+.chat-form textarea{font-size:14px;min-height:48px}
+.chat-form button{font-size:13px;padding:0 14px}
+.chat-privacy{font-size:11px}
+.sim-main{padding-top:28px}
+.sim-layout{grid-template-columns:230px minmax(380px,1fr) 320px;gap:16px}
+.sim-rail h2,.control-head h2{font-size:16px}
+.uav-select b{font-size:12px}
+.uav-select small,.control-label label,.control-label>span,.fault-presets>p,.telemetry-cell span{font-size:11px}
+.control-label>span{font-size:13px}
+.range-scale,.telemetry-cell b{font-size:11px}
+.telemetry-cell b small{font-size:10px}
+.fault-preset-grid button{font-size:13px;min-height:38px}
+.control-bottom p{font-size:11px;line-height:1.5}
+.sim-top-right .button{font-size:13px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2c83bd;outline-offset:2px}
+
+@media(max-width:800px){
+  body{zoom:1}
+  .sidebar{width:210px;padding:18px 12px}
+  .sidebar>.brand{padding:0 6px 20px}
+  .brand:not(.sim-topbar .brand)>span:last-child{font-size:13px}
+  .workspace-label,.workspace-name,.nav-label{display:flex;font-size:11px}
+  .workspace-name{font-size:13px}
+  .nav-item,.nav-item:not(.active),.nav-item.active{height:auto;min-height:44px;justify-content:flex-start;padding:0 10px;font-size:13px}
+  .nav-item.active .nav-count,.nav-item.active .alert-count{display:inline-block}
+  .system-card{display:block}
+  .system-top{font-size:10px}
+  .system-card small{font-size:11px}
+  .user-profile{justify-content:flex-start;font-size:13px}
+  .user-profile>span:not(.avatar){display:inline}
+  .main-content{margin-left:210px}
+}
+@media(max-width:550px){
+  .sidebar{inset:auto 0 0;width:100%;height:68px;padding:4px 5px max(4px,env(safe-area-inset-bottom));flex-direction:row;align-items:center;border-right:0;border-top:1px solid #cdd5dc;box-shadow:0 -4px 16px #102a3a12}
+  .sidebar>.brand,.workspace-label,.workspace-name,.sidebar-bottom,.nav-label{display:none}
+  .sidebar nav{width:100%;height:100%;flex-direction:row;align-items:stretch;justify-content:space-around}
+  .nav-item,.nav-item:not(.active),.nav-item.active{position:relative;flex:1;min-width:0;height:100%;min-height:0;margin:0;padding:5px 2px;justify-content:center;flex-direction:column;gap:2px;font-size:10px;line-height:1.1;text-align:center}
+  .nav-item>span:first-child{font-size:17px;width:auto;line-height:1}
+  .nav-count,.alert-count{font-size:9px!important;display:inline-block!important;padding:1px 4px;position:absolute;top:2px;left:calc(50% + 8px);margin:0}
+  .main-content{margin-left:0;padding-bottom:76px}
+  .page-wrap{padding:18px 14px}
+  .page-heading h1,.sim-heading h1{font-size:26px}
+  .page-heading p,.sim-heading p{font-size:13px}
+  .summary-card{padding:12px;min-height:118px}
+  .summary-label{font-size:9px}
+  .summary-foot,.foot-right{font-size:10px}
+  .panel-header{padding:12px;gap:8px;align-items:flex-start}
+  .panel-header h2{font-size:15px}
+  .panel-header p{font-size:11px}
+  .panel-controls{flex-wrap:wrap;justify-content:flex-end}
+  .segmented button{font-size:10px;padding:6px}
+  .heading-actions .button{font-size:12px}
+  .sim-layout{grid-template-columns:1fr}
+  .sim-main{padding:16px 10px}
+}

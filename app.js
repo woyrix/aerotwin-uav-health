@@ -79,10 +79,11 @@ function averageOf(key){const values=fleet.map(a=>numeric(a[key])).filter(v=>v!=
 function renderDashboard(){
   const rows=$('aircraftRows');if(!rows)return;
   const faulted=fleet.filter(hasFault);const visible=dashboardFilter==='attention'?faulted:fleet;
-  rows.innerHTML=visible.map(a=>{
+  rows.innerHTML=visible.length?visible.map(a=>{
     const index=fleet.indexOf(a),health=numeric(a.health),risk=(a.risk||'Unknown').toLowerCase(),rel=numeric(a.reliability);
     return `<tr class="aircraft-row" data-index="${index}"><td><div class="aircraft-cell"><span class="aircraft-thumb">${a.kind==='vtol'?'VT':'⌁'}</span><span><b>${esc(a.id)} <span class="dot-sep">·</span> ${esc(a.name)}</b><small>${esc(a.type||'UAV')}${a.source==='simulated'?' · SIMULATED':''}</small></span></div></td><td><div class="health-cell"><b>${formatValue(health,'%')}</b><span class="health-track"><i style="width:${health??0}%;--bar:${health===null?'#b7c2c9':health<70?'#b54738':health<82?'#a46b21':'#387452'}"></i></span></div></td><td><b class="mono">${formatValue(a.rul)} <small>${numeric(a.rul)===null?'':'hrs'}</small></b></td><td><span class="risk ${esc(risk)}"><i></i>${esc(a.risk||'Unknown')}</span></td><td><div class="reliability-cell"><b>${formatValue(rel,'%')}</b><span class="reliability-track"><i style="width:${rel??0}%"></i></span></div></td><td class="last-flight">${esc(a.last||'Awaiting telemetry')}</td><td><button class="row-more" data-open="${index}" aria-label="Open ${esc(a.id)}">···</button></td></tr>`
-  }).join('');
+  }).join(''):`<tr class="empty-aircraft-row"><td colspan="7"><div class="empty-aircraft"><b>${dashboardFilter==='attention'?'No aircraft need attention':'No aircraft added yet'}</b><p>${dashboardFilter==='attention'?'Your saved fleet has no current fault signals. Select “All aircraft” to view every aircraft.':'Add an aircraft to start tracking fleet health, alerts, and mission estimates.'}</p>${dashboardFilter==='all'?'<button class="button button-primary" type="button" id="emptyAddAircraft">＋ Add your first aircraft</button>':''}</div></td></tr>`;
+  $('emptyAddAircraft')?.addEventListener('click',addAircraft);
   rows.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>showAircraft(Number(b.dataset.open)));
   rows.querySelectorAll('tr').forEach(tr=>tr.ondblclick=()=>showAircraft(Number(tr.dataset.index)));
   const active=fleet.filter(a=>(a.availability||'active')==='active').length,maintenance=fleet.length-active;

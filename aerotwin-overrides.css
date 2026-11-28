@@ -235,3 +235,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .sim-layout{grid-template-columns:1fr}
   .sim-main{padding:16px 10px}
 }
+
+/* Fleet comparison graphs are available directly from the sidebar. */
+#graphs{scroll-margin-top:24px;margin-top:16px}
+#graphs .panel-header{min-height:88px}
+#graphs .panel-header .eyebrow{display:block;margin-bottom:5px;color:#526575}
+.fleet-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,4vw,56px)}
+.fleet-chart{min-width:0}
+.fleet-chart h3{font:600 13px var(--sans);letter-spacing:.2px;color:#29485e}
+.fleet-chart h3 span{font:12px var(--sans);font-weight:400;color:#75838c}
+.fleet-chart-rows{gap:13px}
+.fleet-chart-row{grid-template-columns:minmax(62px,110px) minmax(60px,1fr) 60px;gap:12px;min-height:24px}
+.fleet-chart-row>span{font-size:12px;font-weight:600}
+.fleet-chart-row>b{font-size:12px}
+.fleet-chart-row>b small{font:11px var(--sans);color:#77858e}
+.fleet-chart-row .graph-track{height:13px;background:#e6ebee;border:1px solid #d6dfe4;border-radius:2px;overflow:hidden}
+.fleet-chart-row .graph-track i{min-width:0;transition:width .25s ease}
+html[data-theme="dark"] #graphs .panel-header .eyebrow{color:#c2c2c2}
+html[data-theme="dark"] .fleet-chart h3,html[data-theme="dark"] .fleet-chart h3 span{color:#ddd}
+html[data-theme="dark"] .fleet-chart-row>b small{color:#bbb}
+html[data-theme="dark"] .fleet-chart-row .graph-track{background:#242424;border-color:#3b3b3b}
+@media(max-width:700px){.fleet-chart-grid{grid-template-columns:1fr;gap:22px}.fleet-chart-row{grid-template-columns:70px minmax(60px,1fr) 58px}}

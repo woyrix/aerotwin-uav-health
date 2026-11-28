@@ -194,7 +194,7 @@ function startTwin(T, host) {
   const stopDrag = e => { dragging=false; if(!moved){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(pickable,false)[0];if(hit){const info=hit.object.parent.userData;window.dispatchEvent(new CustomEvent('aerotwin:sensor-selected',{detail:{id:info.id,label:info.label}}));}} };
   renderer.domElement.addEventListener('pointerup',stopDrag); renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
   renderer.domElement.addEventListener('wheel', e => {e.preventDefault();setZoom(zoom+(e.deltaY<0?.07:-.07));},{passive:false});
-  function setZoom(value){zoom=Math.min(1.75,Math.max(.7,value));updateCamera();window.dispatchEvent(new CustomEvent('aerotwin:zoom',{detail:{zoom}}));}
+  function setZoom(value){zoom=Math.min(3,Math.max(.7,value));updateCamera();window.dispatchEvent(new CustomEvent('aerotwin:zoom',{detail:{zoom}}));}
   function setFault(detail={}) {
     const severity=Number(detail.severity||0), issue=String(detail.issue||'').toLowerCase(); activeFault=severity>0;
     for(const [id,group] of Object.entries(sensors)){

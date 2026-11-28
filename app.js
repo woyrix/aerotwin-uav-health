@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const syncSectionNav=()=>{const current=location.hash||'#overview';sectionLinks.forEach(link=>link.classList.toggle('active',link.getAttribute('href')===current));$('app')?.classList.toggle('graphs-mode',current==='#graphs')};
   sectionLinks.forEach(link=>link.addEventListener('click',()=>{sectionLinks.forEach(item=>item.classList.remove('active'));link.classList.add('active');$('app')?.classList.toggle('graphs-mode',link.getAttribute('href')==='#graphs')}));
   window.addEventListener('hashchange',syncSectionNav);syncSectionNav();
-  if($('liveGraphs'))setInterval(()=>{if(!fleet.length)return;const values={};fleet.forEach(a=>values[a.id]={health:numeric(a.health),reliability:numeric(a.reliability)});graphSamples.push({time:Date.now(),values});if(graphSamples.length>60)graphSamples.shift();if($('app')?.classList.contains('graphs-mode'))renderLiveGraphs()},2000);
+  if($('liveGraphs'))setInterval(()=>{if(!fleet.length)return;captureGraphSample();if($('app')?.classList.contains('graphs-mode'))renderLiveGraphs()},1000);
   const themeButton=$('themeToggle'),systemTheme=matchMedia('(prefers-color-scheme: dark)');
   const applyThemePreference=()=>{const preference=localStorage.getItem('aerotwin-theme-preference')||'system';document.documentElement.dataset.theme=preference==='system'?(systemTheme.matches?'dark':'light'):preference};
   const syncThemeButton=()=>{if(themeButton){const preference=localStorage.getItem('aerotwin-theme-preference')||'system';themeButton.textContent=`Theme: ${preference[0].toUpperCase()}${preference.slice(1)}`;themeButton.setAttribute('aria-label',`Color theme: ${preference}. Click to change.`);themeButton.setAttribute('aria-pressed',String(preference!=='system'))}};
@@ -143,25 +143,30 @@ document.addEventListener('DOMContentLoaded',()=>{
 function renderLiveGraphs(){
   if(!$('liveGraphs'))return;
   const latest=graphSamples.at(-1),updated=$('graphsUpdatedAt');
-  if(updated)updated.textContent=latest?`Updated ${new Date(latest.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}`:'Sampling every 2 seconds';
+  if(updated)updated.textContent=latest?`Updated ${new Date(latest.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}`:'Sampling every second';
   const draw=(hostId,legendId,key,label)=>{
     const host=$(hostId),legend=$(legendId);if(!host||!legend)return;
     if(!fleet.length){host.innerHTML='<div class="graph-empty">Add an aircraft to see live graph data.</div>';legend.innerHTML='';return}
-    const width=1000,height=280,left=58,right=18,top=18,bottom=35,plotW=width-left-right,plotH=height-top-bottom;
+    const width=1000,height=430,left=62,right=20,top=20,bottom=42,plotW=width-left-right,plotH=height-top-bottom;
     const grid=[100,75,50,25,0].map(value=>{const y=top+(100-value)/100*plotH;return `<g><line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" class="graph-grid-line"/><text x="${left-12}" y="${y+4}" text-anchor="end" class="graph-axis-label">${value}%</text></g>`}).join('');
-    const ticks=[['-2m',0],['-90s',.25],['-60s',.5],['-30s',.75],['Now',1]].map(([text,pos])=>`<text x="${left+plotW*pos}" y="${height-8}" text-anchor="${pos===0?'start':pos===1?'end':'middle'}" class="graph-axis-label">${text}</text>`).join('');
+    const ticks=[['Start',0],['25%',.25],['50%',.5],['75%',.75],['Now',1]].map(([text,pos])=>`<text x="${left+plotW*pos}" y="${height-10}" text-anchor="${pos===0?'start':pos===1?'end':'middle'}" class="graph-axis-label">${text}</text>`).join('');
     const lines=fleet.map((aircraft,index)=>{
       const color=graphColors[index%graphColors.length];let path='',run=false,last=null;
-      graphSamples.forEach((sample,sampleIndex)=>{const value=sample.values[aircraft.id]?.[key];if(value===null||value===undefined){run=false;return}const x=left+(graphSamples.length<=1?plotW:sampleIndex/59*plotW),y=top+(100-value)/100*plotH;path+=`${run?'L':'M'}${x.toFixed(1)},${y.toFixed(1)} `;run=true;last={x,y,value}});
+      graphSamples.forEach((sample,sampleIndex)=>{const value=sample.values[aircraft.id]?.[key];if(value===null||value===undefined){run=false;return}const progress=graphSamples.length<=1?0:sampleIndex/(graphSamples.length-1),x=left+progress*plotW,y=top+(100-value)/100*plotH;path+=`${run?'L':'M'}${x.toFixed(1)},${y.toFixed(1)} `;run=true;last={x,y,value}});
+      if(path&&graphSamples.length===1){path+=`L${(width-right).toFixed(1)},${last.y.toFixed(1)} `;last.x=width-right}
       const value=numeric(aircraft[key]);
-      if(!last&&value!==null){last={x:width-right,y:top+(100-value)/100*plotH,value}}
+      if(!last&&value!==null){last={x:width-right,y:top+(100-value)/100*plotH,value};path=`M${left},${last.y} L${width-right},${last.y}`}
       return {aircraft,color,path,last,value};
     });
     const paths=lines.map(({aircraft,color,path,last})=>path?`<path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><title>${esc(aircraft.id)} ${label}</title></path>${last?`<circle cx="${last.x}" cy="${last.y}" r="5" fill="${color}" stroke="#fff" stroke-width="2"><title>${esc(aircraft.id)}: ${last.value}%</title></circle>`:''}`:'').join('');
-    host.innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Live ${label.toLowerCase()} line graph for all aircraft, last two minutes">${grid}${ticks}${paths}</svg>`;
+    host.innerHTML=`<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Live ${label.toLowerCase()} line graph for all aircraft, sampled each second">${grid}${ticks}${paths}</svg>`;
     legend.innerHTML=lines.map(({aircraft,color,value})=>`<span class="graph-legend-item"><i style="--series-color:${color}"></i><b>${esc(aircraft.id)}</b><strong>${value===null?'—':`${value}%`}</strong></span>`).join('');
   };
   draw('healthGraph','healthLegend','health','Aircraft health');draw('reliabilityGraph','reliabilityLegend','reliability','Mission reliability');
+}
+function captureGraphSample(){
+  const values={};fleet.forEach(a=>values[a.id]={health:numeric(a.health),reliability:numeric(a.reliability)});
+  graphSamples.push({time:Date.now(),values});if(graphSamples.length>120)graphSamples.shift();
 }
 
 function initSimulator(){
@@ -183,7 +188,7 @@ function initSimulator(){
   $('labelsBtn').onclick=()=>{const b=$('labelsBtn');b.classList.toggle('active');window.dispatchEvent(new CustomEvent('aerotwin:labels',{detail:{visible:b.classList.contains('active')}}))};
   $('faultBtn').onclick=()=>toast(faultActive?'Fault area is highlighted on the 3D twin':'Raise engine load or vibration to create a fault');
   document.querySelectorAll('.axis-controls button').forEach(b=>b.onclick=()=>window.dispatchEvent(new CustomEvent('aerotwin:rotate-axis',{detail:{axis:b.dataset.axis,amount:Number(b.dataset.step)*.22}})));
-  $('zoomIn').onclick=()=>{zoom=Math.min(1.75,zoom+.1);updateModel()};$('zoomOut').onclick=()=>{zoom=Math.max(.7,zoom-.1);updateModel()};
+  $('zoomIn').onclick=()=>{zoom=Math.min(3,zoom+.1);updateModel()};$('zoomOut').onclick=()=>{zoom=Math.max(.7,zoom-.1);updateModel()};
   $('resetControls').onclick=()=>{for(const [id,val] of Object.entries({throttle:68,ambient:24,load:72,altitude:1200,vibrationControl:2.4})){$(id).value=val;$(id).dispatchEvent(new Event('input'))}};
   document.querySelectorAll('[data-fault]').forEach(button=>button.onclick=()=>{activeFaultMode=button.dataset.fault;document.querySelectorAll('[data-fault]').forEach(item=>item.classList.toggle('active',item===button));if($('faultModeLabel'))$('faultModeLabel').textContent=activeFaultMode==='nominal'?'NOMINAL':button.textContent.toUpperCase();simulatorUpdate?.()});
   const update=()=>{

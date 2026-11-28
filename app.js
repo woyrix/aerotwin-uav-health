@@ -2,6 +2,7 @@ import { firebaseConfig } from './firebase-config.js';
 
 let auth=null, authFns=null, dbFns=null, appInstance=null, currentUser=null, signedIn=false, firebaseReady=null, firebaseInitMessage='';
 let fleet=[], selected=0, simulationRunning=true, faultActive=false, simulatorUpdate=null, fleetUnsubscribe=null, activeFaultMode='nominal';
+const graphSamples=[],graphColors=['#1769aa','#d98127','#35855b','#8b62b3','#c34f57','#128c91','#b25491','#65717d'];
 let fleetSaveTimer=null, chatHistory=[], chatTurns=[], sendingChat=false, buzzerTimer=null, dashboardFilter='all';
 const GEMINI_API_KEY=window.AEROTWIN_GEMINI_API_KEY||'';
 const WOYRIX_MODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'];
@@ -94,7 +95,7 @@ function renderDashboard(){
   if($('fleetHealthNote'))$('fleetHealthNote').textContent=avgHealth===null?'No telemetry yet':`${fleet.filter(a=>numeric(a.health)!==null).length} aircraft with estimates`;
   if($('alertContextLabel'))$('alertContextLabel').textContent=`${faulted.length} current`;
   if($('updatedAtLabel'))$('updatedAtLabel').textContent=`Updated ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
-  const barHost=$('healthBars');if(barHost){barHost.innerHTML=fleet.length?`<div class="fleet-chart-grid">${[['HEALTH','health','#276d9a'],['MISSION RELIABILITY','reliability','#66836f']].map(([title,key,color])=>`<article class="fleet-chart"><h3>${title} <span>· ${fleet.length} UAV${fleet.length===1?'':'s'}</span></h3><div class="fleet-chart-rows">${fleet.map(a=>{const value=numeric(a[key]);return `<div class="fleet-chart-row" title="${esc(a.id)} · ${value===null?'No estimate':`${value}%`}"><span>${esc(a.id)}</span><div class="graph-track"><i style="width:${value??0}%;--chart-color:${color}"></i></div><b>${value===null?'<small>No data</small>':`${value}%`}</b></div>`}).join('')}</div></article>`).join('')}</div>`:'<div class="health-bars-empty">Add an aircraft and record telemetry or run a simulator session to see health and mission reliability graphs here.</div>'}
+  renderLiveGraphs();
   const alerts=$('alertList');if(alerts){alerts.innerHTML=faulted.length?faulted.map(a=>`<div class="alert-item"><div class="alert-symbol ${a.status}">${a.status==='attention'?'!':'△'}</div><div class="alert-copy"><b>${esc(a.id)} · ${esc(a.issue||'Fault signal detected')}</b><p>${a.source==='simulated'?'Simulator estimate':'Aircraft telemetry'} <span>·</span> ${esc(a.last||'Updated recently')}</p><div class="alert-actions"><button data-view="${fleet.indexOf(a)}">Inspect aircraft <span>↗</span></button><button class="dismiss-alert">Dismiss</button></div></div><span class="risk ${(a.risk||'Unknown').toLowerCase()}"><i></i>${esc(a.risk||'Unknown')}</span></div>`).join(''):'<div class="empty-alerts"><span>✓</span><b>All clear</b><p>No active fault signals in the saved fleet.</p></div>';alerts.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showAircraft(Number(b.dataset.view)));alerts.querySelectorAll('.dismiss-alert').forEach(b=>b.onclick=()=>{b.closest('.alert-item').remove();toast('Alert hidden until the fleet refreshes')})}
   if($('currentDate'))$('currentDate').textContent=new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date()).toUpperCase();
 }
@@ -114,9 +115,10 @@ function setAudibleAlerts(on){$('buzzerToggle')?.classList.toggle('on',on);if($(
 
 document.addEventListener('DOMContentLoaded',()=>{
   const sectionLinks=[...document.querySelectorAll('.sidebar nav a.nav-item[href^="#"]')];
-  const syncSectionNav=()=>{const current=location.hash||'#overview';sectionLinks.forEach(link=>link.classList.toggle('active',link.getAttribute('href')===current))};
-  sectionLinks.forEach(link=>link.addEventListener('click',()=>{sectionLinks.forEach(item=>item.classList.remove('active'));link.classList.add('active')}));
+  const syncSectionNav=()=>{const current=location.hash||'#overview';sectionLinks.forEach(link=>link.classList.toggle('active',link.getAttribute('href')===current));$('app')?.classList.toggle('graphs-mode',current==='#graphs')};
+  sectionLinks.forEach(link=>link.addEventListener('click',()=>{sectionLinks.forEach(item=>item.classList.remove('active'));link.classList.add('active');$('app')?.classList.toggle('graphs-mode',link.getAttribute('href')==='#graphs')}));
   window.addEventListener('hashchange',syncSectionNav);syncSectionNav();
+  if($('liveGraphs'))setInterval(()=>{if(!fleet.length)return;const values={};fleet.forEach(a=>values[a.id]={health:numeric(a.health),reliability:numeric(a.reliability)});graphSamples.push({time:Date.now(),values});if(graphSamples.length>60)graphSamples.shift();if($('app')?.classList.contains('graphs-mode'))renderLiveGraphs()},2000);
   const themeButton=$('themeToggle'),systemTheme=matchMedia('(prefers-color-scheme: dark)');
   const applyThemePreference=()=>{const preference=localStorage.getItem('aerotwin-theme-preference')||'system';document.documentElement.dataset.theme=preference==='system'?(systemTheme.matches?'dark':'light'):preference};
   const syncThemeButton=()=>{if(themeButton){const preference=localStorage.getItem('aerotwin-theme-preference')||'system';themeButton.textContent=`Theme: ${preference[0].toUpperCase()}${preference.slice(1)}`;themeButton.setAttribute('aria-label',`Color theme: ${preference}. Click to change.`);themeButton.setAttribute('aria-pressed',String(preference!=='system'))}};
@@ -137,6 +139,30 @@ document.addEventListener('DOMContentLoaded',()=>{
   if($('chatToggle'))initChat();
   if($('uavList'))initSimulator();
 });
+
+function renderLiveGraphs(){
+  if(!$('liveGraphs'))return;
+  const latest=graphSamples.at(-1),updated=$('graphsUpdatedAt');
+  if(updated)updated.textContent=latest?`Updated ${new Date(latest.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}`:'Sampling every 2 seconds';
+  const draw=(hostId,legendId,key,label)=>{
+    const host=$(hostId),legend=$(legendId);if(!host||!legend)return;
+    if(!fleet.length){host.innerHTML='<div class="graph-empty">Add an aircraft to see live graph data.</div>';legend.innerHTML='';return}
+    const width=1000,height=280,left=58,right=18,top=18,bottom=35,plotW=width-left-right,plotH=height-top-bottom;
+    const grid=[100,75,50,25,0].map(value=>{const y=top+(100-value)/100*plotH;return `<g><line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" class="graph-grid-line"/><text x="${left-12}" y="${y+4}" text-anchor="end" class="graph-axis-label">${value}%</text></g>`}).join('');
+    const ticks=[['-2m',0],['-90s',.25],['-60s',.5],['-30s',.75],['Now',1]].map(([text,pos])=>`<text x="${left+plotW*pos}" y="${height-8}" text-anchor="${pos===0?'start':pos===1?'end':'middle'}" class="graph-axis-label">${text}</text>`).join('');
+    const lines=fleet.map((aircraft,index)=>{
+      const color=graphColors[index%graphColors.length];let path='',run=false,last=null;
+      graphSamples.forEach((sample,sampleIndex)=>{const value=sample.values[aircraft.id]?.[key];if(value===null||value===undefined){run=false;return}const x=left+(graphSamples.length<=1?plotW:sampleIndex/59*plotW),y=top+(100-value)/100*plotH;path+=`${run?'L':'M'}${x.toFixed(1)},${y.toFixed(1)} `;run=true;last={x,y,value}});
+      const value=numeric(aircraft[key]);
+      if(!last&&value!==null){last={x:width-right,y:top+(100-value)/100*plotH,value}}
+      return {aircraft,color,path,last,value};
+    });
+    const paths=lines.map(({aircraft,color,path,last})=>path?`<path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><title>${esc(aircraft.id)} ${label}</title></path>${last?`<circle cx="${last.x}" cy="${last.y}" r="5" fill="${color}" stroke="#fff" stroke-width="2"><title>${esc(aircraft.id)}: ${last.value}%</title></circle>`:''}`:'').join('');
+    host.innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Live ${label.toLowerCase()} line graph for all aircraft, last two minutes">${grid}${ticks}${paths}</svg>`;
+    legend.innerHTML=lines.map(({aircraft,color,value})=>`<span class="graph-legend-item"><i style="--series-color:${color}"></i><b>${esc(aircraft.id)}</b><strong>${value===null?'—':`${value}%`}</strong></span>`).join('');
+  };
+  draw('healthGraph','healthLegend','health','Aircraft health');draw('reliabilityGraph','reliabilityLegend','reliability','Mission reliability');
+}
 
 function initSimulator(){
   fleet=[];const requested=new URLSearchParams(location.search).get('uav');
